@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Type Fight — 10-Scene Animated Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&family=JetBrains+Mono:wght@400;700&family=Hind+Siliguri:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #03040a;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Rajdhani', 'Hind Siliguri', sans-serif;
+    color: #dff4ff;
+  }
+
+  .viewport {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .frame {
+    width: 1280px;
+    height: 720px;
+    background: linear-gradient(180deg, #060810 0%, #0a0e1a 100%);
+    border: 1px solid #1c2540;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 40px 120px rgba(0,0,0,.85);
+  }
+  .frame::before {
+    content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
+    background: repeating-linear-gradient(0deg, rgba(0,240,255,.025) 0 1px, transparent 1px 3px);
+  }
+  .chrome {
+    position: absolute; top: 0; left: 0; right: 0; height: 44px;
+    display: flex; align-items: center; gap: 8px; padding: 0 18px;
+    background: rgba(10,14,26,.85);
+    border-bottom: 1px solid #1c2540;
+    z-index: 5;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; }
+  .dot.y { background: #febc2e; }
+  .dot.g { background: #28c840; }
+  .url {
+    margin-left: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #4a5578;
+  }
+  .scene-dots {
+    position: absolute; top: 16px; right: 18px;
+    display: flex; gap: 6px; z-index: 6;
+  }
+  .scene-dots span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #1c2540;
+    transition: all .3s ease;
+  }
+  .scene-dots span.on {
+    background: #ff2e88;
+    box-shadow: 0 0 8px rgba(255,46,136,.8);
+    transform: scale(1.5);
+  }
+
+  /* Stage */
+  .stage {
+    position: absolute;
+    top: 44px; left: 0; right: 0; bottom: 0;
+    overflow: hidden;
+  }
+
+  /* Each scene */
+  .scene {
+    position: absolute; inset: 0;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: opacity .55s cubic-bezier(.22,1,.36,1), transform .6s cubic-bezier(.22,1,.36,1);
+    pointer-events: none;
+    padding: 40px 60px;
+  }
+  .scene.on {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .scene.out-left {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+
+  .scene-label {
+    position: absolute;
+    bottom: 22px; left: 60px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #4a5578;
+    text-transform: uppercase;
+  }
+  .scene-label b { color: #ff2e88; }
+
+  .headline {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 30px;
+    letter-spacing: 1.5px;
+    color: #00f0ff;
+    text-shadow: 0 0 10px rgba(0,240,255,.6), 0 0 30px rgba(0,240,255,.25);
+    margin-bottom: 6px;
+  }
+  .headline span { color: #ff2e88; text-shadow: 0 0 10px rgba(255,46,136,.6); }
+  .sub { font-size: 15px; color: #7b8bb0; margin-bottom: 18px; }
+
+  /* ---------- SCENE 1: Welcome ---------- */
+  #s1 .welcome-title {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 96px;
+    letter-spacing: 4px;
+    line-height: 1;
+    color: #00f0ff;
+    text-shadow: 0 0 30px rgba(0,240,255,.7), 0 0 80px rgba(0,240,255,.3);
+    animation: titleGlow 2.4s ease-in-out infinite alternate;
+  }
+  #s1 .welcome-title span {
+    color: #ff2e88;
+    text-shadow: 0 0 30px rgba(255,46,136,.7), 0 0 80px rgba(255,46,136,.3);
+  }
+  @keyframes titleGlow {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.15); }
+  }
+  #s1 .welcome-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: #7b8bb0;
+    letter-spacing: 3px;
+    margin-top: 18px;
+    text-transform: uppercase;
+    animation: fadeIn 1.2s .4s both;
+  }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- SCENE 2: Practice ---------- */
+  .passage {
+    font-family: 'JetBrains Mono', 'Hind Siliguri', monospace;
+    font-size: 18px;
+    line-height: 1.85;
+    color: #4a5578;
+    margin-top: 12px;
+  }
+  .passage .ch { transition: color .15s ease, background .15s ease; border-radius: 2px; }
+  .passage .ch.correct { color: #39ff9e; text-shadow: 0 0 6px rgba(57,255,158,.4); }
+  .passage .ch.current { background: #ffb800; color: #1a1200; box-shadow: 0 0 12px rgba(255,184,0,.7); }
+
+  .minibar {
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 1px;
+    background: #1c2540; border: 1px solid #1c2540;
+    border-radius: 10px; overflow: hidden; margin-top: 16px;
+  }
+  .minibar .s { background: #0d1220; padding: 12px; text-align: center; }
+  .minibar .v { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 700; }
+  .minibar .k { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #4a5578; margin-top: 2px; font-family: 'Rajdhani'; font-weight: 600; }
+  .minibar .time .v { color: #ffb800; }
+  .minibar .wpm .v { color: #00f0ff; }
+  .minibar .acc .v { color: #39ff9e; }
+  .minibar .err .v { color: #ff2e88; }
+
+  /* ---------- SCENE 3: Heatmap ---------- */
+  .kb {
+    display: flex; flex-direction: column; gap: 7px;
+    margin-top: 16px; align-items: center;
+  }
+  .kb-row { display: flex; gap: 7px; }
+  .key {
+    height: 50px; min-width: 50px;
+    background: #131a2c; border: 1px solid #263355;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700;
+    color: #7b8bb0;
+    transition: all .4s ease;
+  }
+  .key.wide { min-width: 76px; }
+  .key.space { min-width: 320px; }
+  .key.hot { color: #160a05; }
+  .key.lit-correct {
+    background: #39ff9e; color: #04180d; border-color: #39ff9e;
+    box-shadow: 0 0 20px rgba(57,255,158,.75);
+  }
+  .key.lit-wrong {
+    background: #ff2e63; color: #1a0308; border-color: #ff2e63;
+    box-shadow: 0 0 20px rgba(255,46,99,.75);
+  }
+  .key.target-key {
+    outline: 2px solid #ffb800; outline-offset: 2px;
+    box-shadow: 0 0 14px rgba(255,184,0,.6);
+  }
+
+  /* ---------- SCENE 4: Fight arena ---------- */
+  .arena {
+    position: relative; height: 360px; margin-top: 12px;
+    background:
+      radial-gradient(ellipse 60% 100% at 8% 100%, rgba(0,240,255,.10), transparent),
+      radial-gradient(ellipse 50% 80% at 92% 90%, rgba(255,46,136,.08), transparent),
+      linear-gradient(180deg, #080b14 0%, #0b0f1c 100%);
+    border: 1px solid #1c2540; border-radius: 12px; overflow: hidden;
+  }
+  .floor {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 48px;
+    background: linear-gradient(180deg, #171a22, #0a0c11);
+    border-top: 2px solid #262b38;
+  }
+  .floor::before {
+    content:''; position: absolute; top: 50%; left: 0; right: 0; height: 4px;
+    transform: translateY(-50%);
+    background: repeating-linear-gradient(90deg, #ffb800 0 26px, transparent 26px 46px);
+    opacity: .85; box-shadow: 0 0 8px rgba(255,184,0,.6);
+    animation: road .55s linear infinite;
+  }
+  @keyframes road { from{transform:translate(0,-50%);} to{transform:translate(-72px,-50%);} }
+
+  .bike {
+    position: absolute; left: 26px; bottom: 44px;
+    width: 150px; height: 78px;
+    animation: bob .5s ease-in-out infinite alternate;
+    filter: drop-shadow(0 0 10px rgba(0,240,255,.6));
+  }
+  @keyframes bob { from{transform:translateY(0) rotate(-.6deg);} to{transform:translateY(-3px) rotate(.6deg);} }
+
+  .pod {
+    position: absolute; top: 110px;
+    background: linear-gradient(180deg, #101a30, #0d1424);
+    border: 1px solid #00f0ff; border-radius: 10px;
+    padding: 12px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 21px; letter-spacing: .5px;
+    box-shadow: 0 0 20px rgba(0,240,255,.3);
+    animation: approach 3s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes approach { 0%{left:88%;} 100%{left:8%;} }
+  .pod .ch { color: #7b8bb0; }
+  .pod .ch.done { color: #39ff9e; text-shadow: 0 0 8px rgba(57,255,158,.5); }
+
+  .bullet {
+    position: absolute; width: 12px; height: 4px; border-radius: 2px;
+    background: #ffb800;
+    box-shadow: 0 0 10px #ffb800, 0 0 20px rgba(255,184,0,.8);
+    animation: shoot .6s linear infinite;
+  }
+  @keyframes shoot {
+    0% { transform: translate(0,0); opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translate(820px, 0); opacity: 0; }
+  }
+
+  .combo {
+    position: absolute; left: 16px; top: 14px;
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 16px;
+    color: #ff2e88; text-shadow: 0 0 12px rgba(255,46,136,.8);
+    animation: combopop 3s ease infinite;
+  }
+  @keyframes combopop { 0%,100%{transform:scale(1);} 50%{transform:scale(1.35);} }
+
+  .hpbar {
+    position: absolute; left: 20px; right: 20px; bottom: 14px;
+    height: 12px; background: #131a2c;
+    border: 1px solid #1c2540; border-radius: 6px; overflow: hidden;
+  }
+  .hpfill {
+    height: 100%; width: 85%;
+    background: linear-gradient(90deg, #39ff9e, #1fe08a);
+    box-shadow: 0 0 12px rgba(57,255,158,.5);
+    animation: hp 3s ease-in-out infinite;
+  }
+  @keyframes hp { 0%,100%{width:85%;} 50%{width:70%;} }
+
+  .arena-flash {
+    position: absolute; inset: 0; pointer-events: none;
+    background: rgba(255,46,99,.2);
+    opacity: 0;
+    animation: flash 3s ease infinite;
+  }
+  @keyframes flash { 0%,88%,100%{opacity:0;} 90%{opacity:1;} 95%{opacity:0;} }
+
+  /* ---------- SCENE 5: Combo + speed ---------- */
+  .big-stats {
+    display: flex; gap: 40px; margin-top: 20px; align-items: baseline;
+  }
+  .big-stat .n {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 64px;
+    color: #ff2e88; text-shadow: 0 0 20px rgba(255,46,136,.6);
+    line-height: 1;
+  }
+  .big-stat .l {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    letter-spacing: 2px; text-transform: uppercase; color: #4a5578;
+    margin-top: 6px;
+  }
+
+  /* ---------- SCENE 6: Bangla ---------- */
+  .bangla {
+    font-family: 'JetBrains Mono', 'Hind Siliguri', monospace;
+    font-size: 22px; line-height: 2;
+    color: #4a5578;
+    margin-top: 14px;
+  }
+  .bangla .ch { transition: all .15s ease; }
+  .bangla .ch.done { color: #39ff9e; text-shadow: 0 0 8px rgba(57,255,158,.5); }
+  .bangla .ch.cur { background: #ffb800; color: #1a1200; box-shadow: 0 0 12px rgba(255,184,0,.7); border-radius: 2px; }
+  .roman {
+    display: inline-block;
+    margin-top: 18px;
+    background: #0d1220; border: 1px dashed #00f0ff;
+    border-radius: 8px; padding: 10px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 17px; color: #00f0ff;
+    min-width: 280px;
+  }
+  .roman::before { content: '⌨ '; opacity: .6; }
+  .arrow {
+    display: inline-block; margin: 0 14px;
+    color: #ff2e88; font-size: 20px;
+    animation: arrowpulse 1.4s ease-in-out infinite;
+  }
+  @keyframes arrowpulse { 0%,100%{opacity:.4; transform:translateX(0);} 50%{opacity:1; transform:translateX(4px);} }
+
+  /* ---------- SCENE 7: Weak keys ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .chip {
+    font-family: 'JetBrains Mono', monospace; font-size: 15px;
+    background: #131a2c; border: 1px solid #1c2540;
+    border-radius: 8px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    animation: chipIn .4s backwards;
+  }
+  .chip:nth-child(1) { animation-delay: .1s; }
+  .chip:nth-child(2) { animation-delay: .2s; }
+  .chip:nth-child(3) { animation-delay: .3s; }
+  .chip:nth-child(4) { animation-delay: .4s; }
+  .chip:nth-child(5) { animation-delay: .5s; }
+  .chip:nth-child(6) { animation-delay: .6s; }
+  @keyframes chipIn { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+  .chip .rate { color: #ff2e63; font-weight: 700; }
+  .chip .key-char {
+    display: inline-block; width: 26px; height: 26px;
+    background: #1c2540; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    color: #dff4ff;
+  }
+
+  /* ---------- SCENE 8: Results ---------- */
+  .results-grid {
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 18px;
+    margin-top: 22px;
+  }
+  .res {
+    background: #0d1220; border: 1px solid #1c2540;
+    border-radius: 10px; padding: 20px; text-align: center;
+    animation: resIn .5s backwards;
+  }
+  .res:nth-child(1){ animation-delay: .1s; }
+  .res:nth-child(2){ animation-delay: .25s; }
+  .res:nth-child(3){ animation-delay: .4s; }
+  .res:nth-child(4){ animation-delay: .55s; }
+  @keyframes resIn { from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);} }
+  .res .v {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 46px;
+  }
+  .res .l {
+    font-family: 'Rajdhani', sans-serif; font-weight: 600;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: #4a5578; margin-top: 4px;
+  }
+  .res.wpm .v { color: #00f0ff; text-shadow: 0 0 14px rgba(0,240,255,.5); }
+  .res.acc .v { color: #39ff9e; text-shadow: 0 0 14px rgba(57,255,158,.5); }
+  .res.cor .v { color: #ffb800; text-shadow: 0 0 14px rgba(255,184,0,.5); }
+  .res.err .v { color: #ff2e88; text-shadow: 0 0 14px rgba(255,46,136,.5); }
+
+  /* ---------- SCENE 9: Import ---------- */
+  .dropzone {
+    margin-top: 18px;
+    border: 2px dashed #00f0ff;
+    border-radius: 14px;
+    padding: 36px;
+    text-align: center;
+    background: rgba(0,240,255,.05);
+    animation: pulse-border 2s ease-in-out infinite;
+  }
+  @keyframes pulse-border {
+    0%,100% { border-color: rgba(0,240,255,.5); }
+    50% { border-color: rgba(0,240,255,1); box-shadow: 0 0 20px rgba(0,240,255,.3); }
+  }
+  .dropzone .icon {
+    font-size: 42px; margin-bottom: 10px;
+  }
+  .dropzone .t {
+    font-family: 'JetBrains Mono', monospace; font-size: 16px;
+    color: #00f0ff; margin-bottom: 4px;
+  }
+  .dropzone .h {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: #4a5578;
+  }
+
+  /* ---------- SCENE 10: End ---------- */
+  #s10 .end-title {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900; font-size: 84px;
+    letter-spacing: 3px; line-height: 1;
+    color: #00f0ff;
+    text-shadow: 0 0 30px rgba(0,240,255,.7), 0 0 80px rgba(0,240,255,.3);
+    text-align: center;
+    margin-top: 60px;
+  }
+  #s10 .end-title span { color: #ff2e88; text-shadow: 0 0 30px rgba(255,46,136,.7); }
+  #s10 .end-sub {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px; letter-spacing: 3px;
+    color: #7b8bb0; margin-top: 20px;
+    text-transform: uppercase;
+  }
+  #s10 .end-cta {
+    text-align: center;
+    margin-top: 40px;
+  }
+  #s10 .end-cta .btn-pill {
+    display: inline-block;
+    padding: 16px 40px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff2e88, #c91566);
+    color: #fff;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 1px;
+    box-shadow: 0 0 30px rgba(255,46,136,.5);
+    animation: pulseBtn 1.8s ease-in-out infinite;
+  }
+  @keyframes pulseBtn {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+</style>
+</head>
+<body>
+<div class="viewport">
+  <div class="frame">
+    <div class="chrome">
+      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+      <span class="url">typefight — demo reel</span>
+    </div>
+    <div class="scene-dots" id="dots"></div>
+    <div class="stage">
+
+      <!-- S1: Welcome -->
+      <div class="scene on" id="s1">
+        <div style="padding-top: 120px; text-align:center;">
+          <div class="welcome-title">TYPE<span>FIGHT</span></div>
+          <div class="welcome-sub">a typing trainer that remembers your mistakes</div>
+        </div>
+        <div class="scene-label"><b>01</b> — Welcome</div>
+      </div>
+
+      <!-- S2: Practice mode -->
+      <div class="scene" id="s2">
+        <div class="headline">PRACTICE <span>MODE</span></div>
+        <div class="sub">Type real passages. Every character is measured.</div>
+        <div class="passage" id="passage"></div>
+        <div class="minibar">
+          <div class="s time"><div class="v" id="t2">60</div><div class="k">Time left</div></div>
+          <div class="s wpm"><div class="v" id="w2">0</div><div class="k">WPM</div></div>
+          <div class="s acc"><div class="v" id="a2">100%</div><div class="k">Accuracy</div></div>
+          <div class="s err"><div class="v" id="e2">0</div><div class="k">Errors</div></div>
+        </div>
+        <div class="scene-label"><b>02</b> — Practice</div>
+      </div>
+
+      <!-- S3: Heatmap -->
+      <div class="scene" id="s3">
+        <div class="headline">LIVE <span>HEATMAP</span></div>
+        <div class="sub">Every key colors itself based on your error rate.</div>
+        <div class="kb" id="kb3"></div>
+        <div class="scene-label"><b>03</b> — Heatmap</div>
+      </div>
+
+      <!-- S4: Fight arena -->
+      <div class="scene" id="s4">
+        <div class="headline">FIGHT <span>MODE</span></div>
+        <div class="sub">Gun down incoming words before they reach you.</div>
+        <div class="arena">
+          <div class="floor"></div>
+          <svg class="bike" viewBox="0 0 150 78">
+            <rect x="64" y="8" width="22" height="9" fill="#00f0ff"/>
+            <rect x="62" y="17" width="26" height="17" fill="#e8b98a"/>
+            <rect x="56" y="34" width="38" height="13" fill="#eef3ff"/>
+            <rect x="32" y="47" width="86" height="11" fill="#ff2e88"/>
+            <rect x="36" y="58" width="22" height="16" fill="#2b3247"/>
+            <rect x="94" y="58" width="22" height="16" fill="#2b3247"/>
+            <rect x="106" y="42" width="18" height="9" fill="#ffb800"/>
+          </svg>
+          <div class="pod" id="pod4">
+            <span class="ch done">k</span><span class="ch done">e</span><span class="ch done">y</span><span class="ch">b</span><span class="ch">o</span><span class="ch">a</span><span class="ch">r</span><span class="ch">d</span>
+          </div>
+          <div class="bullet" style="left:160px; top:130px;"></div>
+          <div class="bullet" style="left:160px; top:132px; animation-delay:.2s;"></div>
+          <div class="bullet" style="left:160px; top:134px; animation-delay:.4s;"></div>
+          <div class="combo">x7 COMBO</div>
+          <div class="hpbar"><div class="hpfill"></div></div>
+          <div class="arena-flash"></div>
+        </div>
+        <div class="scene-label"><b>04</b> — Fight mode</div>
+      </div>
+
+      <!-- S5: Combo / speed -->
+      <div class="scene" id="s5">
+        <div class="headline">COMBO + <span>SPEED</span></div>
+        <div class="sub">Chain correct words to grow your combo and level up your speed.</div>
+        <div class="big-stats">
+          <div class="big-stat"><div class="n" id="combo5">x12</div><div class="l">Combo streak</div></div>
+          <div class="big-stat"><div class="n" id="score5">340</div><div class="l">Score</div></div>
+          <div class="big-stat"><div class="n" id="lvl5">3</div><div class="l">Speed level</div></div>
+        </div>
+        <div class="scene-label"><b>05</b> — Combo & speed</div>
+      </div>
+
+      <!-- S6: Bangla -->
+      <div class="scene" id="s6">
+        <div class="headline">বাংলা <span>TYPING</span></div>
+        <div class="sub">Type in Roman — get Bangla. Built-in phonetic mapper.</div>
+        <div class="bangla" id="bangla6"></div>
+        <div style="margin-top:14px;">
+          <span class="roman" id="roman6">ami bhalo achi</span>
+          <span class="arrow">→</span>
+          <span class="roman" style="border-color:#ff2e88; color:#ff2e88;" id="bangla6out">আমি ভালো আছি</span>
+        </div>
+        <div class="scene-label"><b>06</b> — বাংলা phonetic typing</div>
+      </div>
+
+      <!-- S7: Weak keys -->
+      <div class="scene" id="s7">
+        <div class="headline">WEAK KEY <span>DRILL</span></div>
+        <div class="sub">After every test, hit "Drill weak keys" to practice exactly what you missed.</div>
+        <div class="chips">
+          <span class="chip"><span class="key-char">r</span><span class="rate">42%</span></span>
+          <span class="chip"><span class="key-char">t</span><span class="rate">38%</span></span>
+          <span class="chip"><span class="key-char">e</span><span class="rate">35%</span></span>
+          <span class="chip"><span class="key-char">p</span><span class="rate">28%</span></span>
+          <span class="chip"><span class="key-char">o</span><span class="rate">22%</span></span>
+          <span class="chip"><span class="key-char">m</span><span class="rate">19%</span></span>
+        </div>
+        <div class="scene-label"><b>07</b> — Weak key drill</div>
+      </div>
+
+      <!-- S8: Results -->
+      <div class="scene" id="s8">
+        <div class="headline">TEST <span>COMPLETE</span></div>
+        <div class="sub">Every test ends with a full breakdown — WPM, accuracy, errors, weak keys.</div>
+        <div class="results-grid">
+          <div class="res wpm"><div class="v">74</div><div class="l">WPM</div></div>
+          <div class="res acc"><div class="v">96%</div><div class="l">Accuracy</div></div>
+          <div class="res cor"><div class="v">312</div><div class="l">Correct chars</div></div>
+          <div class="res err"><div class="v">13</div><div class="l">Errors</div></div>
+        </div>
+        <div class="scene-label"><b>08</b> — Results</div>
+      </div>
+
+      <!-- S9: Import -->
+      <div class="scene" id="s9">
+        <div class="headline">IMPORT <span>.TXT</span></div>
+        <div class="sub">Drop any text file and practice with your own passages.</div>
+        <div class="dropzone">
+          <div class="icon">📄</div>
+          <div class="t">Drop your .txt file here</div>
+          <div class="h">Up to 800 characters · works instantly</div>
+        </div>
+        <div class="scene-label"><b>09</b> — Import text</div>
+      </div>
+
+      <!-- S10: End -->
+      <div class="scene" id="s10">
+        <div class="end-title">TYPE<span>FIGHT</span></div>
+        <div class="end-sub">Type faster · Practice smarter · Play forever</div>
+        <div class="end-cta"><span class="btn-pill">PLAY NOW →</span></div>
+        <div class="scene-label"><b>10</b> — End</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const scenes = [1,2,3,4,5,6,7,8,9,10].map(n=> document.getElementById('s' + n));
+  const dotsWrap = document.getElementById('dots');
+  scenes.forEach((_, i)=>{
+    const d = document.createElement('span');
+    if (i === 0) d.classList.add('on');
+    dotsWrap.appendChild(d);
+  });
+  const dots = dotsWrap.querySelectorAll('span');
+
+  let current = 0;
+  let sceneTimer = null;
+
+  function goTo(i){
+    // Out-left current
+    scenes[current].classList.add('out-left');
+    scenes[current].classList.remove('on');
+    dots[current].classList.remove('on');
+
+    // After a short delay, move incoming
+    setTimeout(()=>{
+      scenes[i].classList.remove('out-left');
+      scenes[i].classList.add('on');
+      dots[i].classList.add('on');
+      current = i;
+      // trigger scene-specific animation
+      runScene(i);
+    }, 250);
+  }
+
+  function next(){
+    const i = (current + 1) % scenes.length;
+    goTo(i);
+  }
+
+  /* ----- Per-scene animation triggers ----- */
+  function runScene(i){
+    if (i === 1) startPractice();
+    if (i === 2) startHeatmap();
+    if (i === 3) cyclePod4();
+    if (i === 4) animateBigStats();
+    if (i === 5) animateBangla();
+    if (i === 6) {} // chips CSS already animates
+    if (i === 7) {} // results CSS already animates
+    if (i === 8) {} // dropzone CSS already animates
+    if (i === 9) {} // end static
+  }
+
+  /* ----- S2: practice typing ----- */
+  const passageText = "The mechanical keyboard clicks beneath quick fingers as sentences form letter by letter. Speed comes from rhythm, not force.";
+  const passageEl = document.getElementById('passage');
+  const t2 = document.getElementById('t2');
+  const w2 = document.getElementById('w2');
+  const a2 = document.getElementById('a2');
+  const e2 = document.getElementById('e2');
+  let practiceTimers = [];
+
+  function clearPracticeTimers(){
+    practiceTimers.forEach(t=> clearTimeout(t));
+    practiceTimers = [];
+  }
+
+  function startPractice(){
+    clearPracticeTimers();
+    passageEl.innerHTML = '';
+    passageText.split('').forEach(ch=>{
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = ch;
+      passageEl.appendChild(s);
+    });
+    const spans = passageEl.querySelectorAll('.ch');
+    let idx = 0, errs = 0;
+    t2.textContent = 60;
+    w2.textContent = 0;
+    a2.textContent = '100%';
+    e2.textContent = 0;
+
+    function step(){
+      if (!scenes[1].classList.contains('on')) return;
+      if (idx >= spans.length) {
+        // reset
+        practiceTimers.push(setTimeout(()=>{
+          spans.forEach(s=> s.classList.remove('correct','current'));
+          idx = 0; errs = 0;
+          t2.textContent = 60;
+          w2.textContent = 0;
+          a2.textContent = '100%';
+          e2.textContent = 0;
+          step();
+        }, 1200));
+        return;
+      }
+      if (idx > 0) spans[idx-1].classList.remove('current');
+      const makeErr = Math.random() < 0.08;
+      if (makeErr){
+        errs++;
+        spans[idx].classList.remove('current');
+      } else {
+        spans[idx].classList.add('correct');
+      }
+      idx++;
+      if (spans[idx]) spans[idx].classList.add('current');
+      const pct = idx / spans.length;
+      t2.textContent = Math.max(0, Math.round(60 * (1 - pct)));
+      w2.textContent = Math.round(70 + pct * 30);
+      a2.textContent = Math.round(100 - (errs / Math.max(1, idx)) * 100) + '%';
+      e2.textContent = errs;
+      practiceTimers.push(setTimeout(step, 60 + Math.random() * 30));
+    }
+    step();
+  }
+
+  /* ----- S3: heatmap ----- */
+  const kb3 = document.getElementById('kb3');
+  const KB_LAYOUT = [
+    ['`','1','2','3','4','5','6','7','8','9','0','-','='],
+    ['q','w','e','r','t','y','u','i','o','p','[',']'],
+    ['a','s','d','f','g','h','j','k','l',';',"'"],
+    ['z','x','c','v','b','n','m',',','.','/'],
+    [' ']
+  ];
+  const heatRates = {
+    'r':.42, 't':.38, 'e':.35, 'p':.28, 'o':.22, 'm':.19, 'a':.12, 's':.10,
+    'n':.16, 'i':.14, 'l':.09, 'c':.11, 'v':.08
+  };
+
+  function heatColor(rate){
+    function hexToRgb(h){ h=h.replace('#',''); return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]; }
+    function lerp(a,b,t){ return Math.round(a+(b-a)*t); }
+    const keycap = hexToRgb('131A2C'), amber = hexToRgb('FFB800'), err = hexToRgb('FF2E63');
+    let from, to, t;
+    if (rate <= 0.5){ from=keycap; to=amber; t=rate/0.5; } else { from=amber; to=err; t=(rate-0.5)/0.5; }
+    const c = [lerp(from[0],to[0],t), lerp(from[1],to[1],t), lerp(from[2],to[2],t)];
+    return 'rgb('+c.join(',')+')';
+  }
+
+  function buildKb3(){
+    kb3.innerHTML = '';
+    KB_LAYOUT.forEach((row, rIdx)=>{
+      const rowEl = document.createElement('div');
+      rowEl.className = 'kb-row';
+      row.forEach(k=>{
+        const el = document.createElement('div');
+        el.className = 'key';
+        if (k === ' ') { el.className = 'key space'; el.textContent = 'space'; }
+        else el.textContent = k;
+        el.dataset.k = k;
+        rowEl.appendChild(el);
+      });
+      kb3.appendChild(rowEl);
+    });
+  }
+
+  let heatTimers = [];
+  function clearHeatTimers(){ heatTimers.forEach(t=> clearTimeout(t)); heatTimers = []; }
+
+  function startHeatmap(){
+    clearHeatTimers();
+    if (!kb3.children.length) buildKb3();
+    const keys = kb3.querySelectorAll('.key');
+    keys.forEach(k=>{
+      k.style.background = '';
+      k.style.color = '';
+      k.style.borderColor = '';
+      k.style.boxShadow = '';
+      k.classList.remove('lit-correct','lit-wrong','target-key');
+    });
+    // progressive reveal of hot keys
+    Object.entries(heatRates).forEach(([k, rate], i)=>{
+      heatTimers.push(setTimeout(()=>{
+        if (!scenes[2].classList.contains('on')) return;
+        const el = kb3.querySelector('.key[data-k="' + k + '"]');
+        if (el){
+          const color = heatColor(rate);
+          el.style.background = color;
+          el.style.borderColor = color;
+          el.style.color = rate > 0.15 ? '#160a05' : '#7b8bb0';
+          el.style.boxShadow = '0 0 ' + (10 + rate * 20) + 'px rgba(255,' + Math.round(184 - rate * 130) + ',' + Math.round(80 - rate * 80) + ',.6)';
+        }
+      }, 150 * i));
+    });
+    // brief correct/wrong flash cycle on a couple of keys
+    heatTimers.push(setTimeout(()=>{
+      const target = kb3.querySelector('.key[data-k="t"]');
+      if (target){
+        target.classList.add('lit-correct');
+        setTimeout(()=> target.classList.remove('lit-correct'), 300);
+      }
+    }, 1800));
+    heatTimers.push(setTimeout(()=>{
+      const target = kb3.querySelector('.key[data-k="r"]');
+      if (target){
+        target.classList.add('lit-wrong');
+        setTimeout(()=> target.classList.remove('lit-wrong'), 300);
+      }
+    }, 2400));
+  }
+
+  /* ----- S4: pod typing cycle ----- */
+  let podTimer = null;
+  function cyclePod4(){
+    clearTimeout(podTimer);
+    const pod = document.getElementById('pod4');
+    if (!pod) return;
+    const word = 'keyboard';
+    pod.innerHTML = '';
+    word.split('').forEach((ch, i)=>{
+      const s = document.createElement('span');
+      s.className = 'ch' + (i < 3 ? ' done' : '');
+      s.textContent = ch;
+      pod.appendChild(s);
+    });
+    const spans = pod.querySelectorAll('.ch');
+    let step = 3;
+    function tick(){
+      if (!scenes[3].classList.contains('on')) return;
+      if (step < spans.length){
+        spans[step].classList.add('done');
+        step++;
+        podTimer = setTimeout(tick, 200);
+      } else {
+        podTimer = setTimeout(()=>{
+          // reset
+          spans.forEach(s=> s.classList.remove('done'));
+          step = 0;
+          tick();
+        }, 500);
+      }
+    }
+    tick();
+  }
+
+  /* ----- S5: big stats animation ----- */
+  function animateBigStats(){
+    const comboTarget = 12, scoreTarget = 340, lvlTarget = 3;
+    const comboEl = document.getElementById('combo5');
+    const scoreEl = document.getElementById('score5');
+    const lvlEl = document.getElementById('lvl5');
+    let c = 0, s = 0, l = 0;
+    const cInt = setInterval(()=>{
+      if (!scenes[4].classList.contains('on')) { clearInterval(cInt); return; }
+      c++; if (c > comboTarget) c = comboTarget;
+      comboEl.textContent = 'x' + c;
+      if (c >= comboTarget) clearInterval(cInt);
+    }, 60);
+    const sInt = setInterval(()=>{
+      if (!scenes[4].classList.contains('on')) { clearInterval(sInt); return; }
+      s += 20; if (s > scoreTarget) s = scoreTarget;
+      scoreEl.textContent = s;
+      if (s >= scoreTarget) clearInterval(sInt);
+    }, 30);
+    const lInt = setInterval(()=>{
+      if (!scenes[4].classList.contains('on')) { clearInterval(lInt); return; }
+      l++; if (l > lvlTarget) l = lvlTarget;
+      lvlEl.textContent = l;
+      if (l >= lvlTarget) clearInterval(lInt);
+    }, 200);
+  }
+
+  /* ----- S6: Bangla typing ----- */
+  const banglaText = "আমি ভালো আছি";
+  const banglaEl = document.getElementById('bangla6');
+  let banglaTimers = [];
+
+  function clearBanglaTimers(){
+    banglaTimers.forEach(t=> clearTimeout(t));
+    banglaTimers = [];
+  }
+
+  function animateBangla(){
+    clearBanglaTimers();
+    banglaEl.innerHTML = '';
+    banglaText.split('').forEach(ch=>{
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = ch;
+      banglaEl.appendChild(s);
+    });
+    const spans = banglaEl.querySelectorAll('.ch');
+    let idx = 0;
+    function tick(){
+      if (!scenes[5].classList.contains('on')) return;
+      if (idx > 0) spans[idx-1].classList.remove('cur');
+      if (idx >= spans.length){
+        // reset
+        banglaTimers.push(setTimeout(()=>{
+          spans.forEach(s=> s.classList.remove('done','cur'));
+          idx = 0;
+          tick();
+        }, 1200));
+        return;
+      }
+      spans[idx].classList.add('done');
+      idx++;
+      if (spans[idx]) spans[idx].classList.add('cur');
+      banglaTimers.push(setTimeout(tick, 150));
+    }
+    tick();
+  }
+
+  /* ----- Scene loop ----- */
+  const SCENE_DURATION = 4500; // 4.5 seconds each
+  let loopTimer = null;
+
+  function scheduleNext(){
+    clearTimeout(loopTimer);
+    loopTimer = setTimeout(()=>{
+      next();
+    }, SCENE_DURATION);
+  }
+
+  const _oldGoTo = goTo;
+  goTo = function(i){
+    _oldGoTo(i);
+    scheduleNext();
+  };
+
+  // Kick off
+  setTimeout(()=>{
+    runScene(0);
+    scheduleNext();
+  }, 300);
+
+})();
+</script>
+</body>
+</html>
