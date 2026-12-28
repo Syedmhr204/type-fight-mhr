@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Type Fight 3D</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            background: #03040a;
+            color: #dff4ff;
+            font-family: Rajdhani, sans-serif
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            display: block
+        }
+
+        .hud {
+            position: fixed;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            pointer-events: none
+        }
+
+        #top {
+            top: 10px;
+            flex-wrap: wrap;
+            padding: 0 10px
+        }
+
+        .stat {
+            background: rgba(13, 18, 32, .85);
+            border: 1px solid #1c2540;
+            border-radius: 8px;
+            padding: 5px 14px;
+            text-align: center;
+            min-width: 80px
+        }
+
+        .stat b {
+            display: block;
+            font: 700 20px 'JetBrains Mono', monospace;
+            color: #00f0ff
+        }
+
+        .stat span {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #7b8bb0
+        }
+
+        #bars {
+            top: 74px;
+            justify-content: space-between;
+            padding: 0 16px
+        }
+
+        .hp {
+            width: min(280px, 42vw);
+            font-size: 13px;
+            letter-spacing: 1px
+        }
+
+        .hp i {
+            display: block;
+            height: 10px;
+            background: #131a2c;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 3px
+        }
+
+        .hp em {
+            display: block;
+            height: 100%;
+            width: 100%;
+            background: #39ff9e;
+            transition: width .25s
+        }
+
+        #foeBox {
+            text-align: right
+        }
+
+        #foeBox em {
+            background: #ff2e88;
+            margin-left: auto
+        }
+
+        #bottom {
+            bottom: 10px;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 10px
+        }
+
+        #prompt {
+            background: rgba(8, 11, 20, .94);
+            border: 1px solid #00f0ff;
+            border-radius: 12px;
+            padding: 12px 22px;
+            max-width: 920px;
+            text-align: center;
+            font: 700 clamp(20px, 3.2vw, 30px)/1.6 'JetBrains Mono', monospace;
+            color: #8d9cc4
+        }
+
+        #prompt .ok {
+            color: #39ff9e
+        }
+
+        #prompt .cur {
+            background: #ffb800;
+            color: #1a1200;
+            border-radius: 3px
+        }
+
+        #prompt .bad {
+            background: #ff2e63;
+            color: #fff
+        }
+
+        #finger {
+            font-size: 15px;
+            color: #ffb800;
+            height: 20px
+        }
+
+        #kb {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: center
+        }
+
+        .row {
+            display: flex;
+            gap: 4px
+        }
+
+        .key {
+            width: clamp(22px, 3.4vw, 36px);
+            height: clamp(22px, 3.4vw, 32px);
+            border-radius: 5px;
+            background: #131a2c;
+            border: 1px solid #263355;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font: 700 13px 'JetBrains Mono', monospace;
+            color: #9aa9cf
+        }
+
+        .key.space {
+            width: 240px
+        }
+
+        .key.next {
+            outline: 2px solid #ffb800;
+            color: #ffb800
+        }
+
+        #msg {
+            position: fixed;
+            top: 24%;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font: 900 clamp(22px, 4vw, 44px) Orbitron, sans-serif;
+            color: #ff2e88;
+            text-shadow: 0 0 18px #ff2e88;
+            opacity: 0;
+            pointer-events: none
+        }
+
+        #menu {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 4, 10, .82);
+            display: flex;
+            overflow: auto;
+            padding: 20px
+        }
+
+        #panel {
+            margin: auto;
+            width: min(620px, 100%);
+            text-align: center
+        }
+
+        h1 {
+            font: 900 clamp(40px, 9vw, 72px) Orbitron, sans-serif;
+            color: #00f0ff;
+            text-shadow: 0 0 30px #00f0ff88
+        }
+
+        h1 span {
+            color: #ff2e88
+        }
+
+        p {
+            margin: 8px 0;
+            color: #9aa9cf;
+            font-size: 17px
+        }
+
+        button {
+            font: 700 16px Rajdhani, sans-serif;
+            letter-spacing: 1px;
+            padding: 11px 20px;
+            margin: 5px;
+            border-radius: 999px;
+            border: 1px solid #00f0ff;
+            background: #0d1220;
+            color: #dff4ff;
+            cursor: pointer
+        }
+
+        button:hover,
+        button:focus-visible {
+            background: #00f0ff;
+            color: #03040a
+        }
+
+        button:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+            background: #0d1220;
+            color: #dff4ff
+        }
+
+        #items {
+            display: flex;
+            gap: 6px
+        }
+
+        #items button {
+            pointer-events: auto;
+            padding: 5px 14px;
+            margin: 0;
+            font-size: 14px
+        }
+
+        #type {
+            position: fixed;
+            opacity: 0;
+            left: 0;
+            bottom: 0;
+            width: 1px;
+            height: 1px;
+            font-size: 16px
+        }
+
+        @media(max-height:620px), (max-width:560px) {
+            #kb {
+                display: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="hud" id="top">
+        <div class="stat"><b id="sWpm">0</b><span>WPM</span></div>
+        <div class="stat"><b id="sAcc">100%</b><span>Accuracy</span></div>
+        <div class="stat"><b id="sErr">0</b><span>Errors</span></div>
+        <div class="stat"><b id="sCombo">x0</b><span>Combo</span></div>
+        <div class="stat"><b id="sXp">0</b><span>XP</span></div>
+    </div>
+    <div class="hud" id="bars">
+        <div class="hp">YOU<i><em id="hpMe"></em></i></div>
+        <div class="hp" id="foeBox"><span id="foeName">ENEMY</span><i><em id="hpFoe"></em></i></div>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+    <div class="hud" id="bottom">
+        <div id="prompt">Choose a level</div>
+        <div id="finger"></div>
+        <div id="items"><button id="bNade">1 · Grenade x0</button><button id="bMed">2 · Medkit x0</button></div>
+        <div id="kb"></div>
+    </div>
+    <div id="menu">
+        <div id="panel"></div>
+    </div>
+    <input id="type" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+        aria-label="Type here">
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/howler@2.2.4/dist/howler.min.js"></script>
+    <script type="module" src="./src/main.js"></script>
+</body>
+
+</html>
